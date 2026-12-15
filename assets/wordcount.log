@@ -1,0 +1,38 @@
+[root@localhost build-target]# jps
+42084 Jps
+[root@localhost build-target]# ./bin/jobmanager.sh start
+Starting standalonesession daemon on host localhost.
+[root@localhost build-target]# 
+[root@localhost build-target]# jps
+42645 StandaloneSessionClusterEntrypoint
+42654 Jps
+[root@localhost build-target]# ./bin/taskmanager.sh start
+Starting taskexecutor daemon on host localhost.
+[root@localhost build-target]# jps
+43426 TaskManagerRunner
+42645 StandaloneSessionClusterEntrypoint
+43543 Jps
+[root@localhost build-target]# vim conf/config.yaml 
+[root@localhost build-target]# curl -fsS http://127.0.0.1:8081/overview
+{"taskmanagers":1,"slots-total":1,"slots-available":1,"jobs-running":0,"jobs-finished":0,"jobs-cancelled":0,"jobs-failed":0,"flink-version":"2.3.0","flink-commit":"c0f8d1a"}[root@localhost build-target]# 
+[root@localhost build-target]# test_dir=$(mktemp -d /tmp/flink-wordcount.XXXXXX)
+[root@localhost build-target]# cat > "$test_dir/input.txt" <<'EOF'
+flink flink hadoop
+riscv flink hadoop
+stream riscv
+EOF
+[root@localhost build-target]# ./bin/flink run -p 1 \
+  examples/streaming/WordCount.jar \
+  --execution-mode BATCH \
+  --input "file://$test_dir/input.txt" \
+  --output "file://$test_dir/output"
+Job has been submitted with JobID 38433e7ef1020e6906c826018cdc4de9
+Program execution finished
+Job with JobID 38433e7ef1020e6906c826018cdc4de9 has finished.
+Job Runtime: 66994 ms
+
+[root@localhost build-target]# find "$test_dir/output" -type f -name 'part-*' -exec cat {} + | sort
+(flink,3)
+(hadoop,2)
+(riscv,2)
+(stream,1)
